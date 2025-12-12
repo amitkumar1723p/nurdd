@@ -1,70 +1,84 @@
-// src/store/apiSlice.js
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { getToken } from '../utils/storage'; // fallback token getter
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { getToken } from "../utils/storage";
 
-// We use two bases: one for posts (jsonplaceholder) and login (reqres) via absolute URLs.
-// For simplicity we'll use full URLs in endpoints.
+// 🔥 Change this to YOUR local backend IP
+const BASE_URL = "https://nurrd-backend.onrender.com/api";
 
 export const apiSlice = createApi({
-    reducerPath: 'api',
+    reducerPath: "api",
     baseQuery: fetchBaseQuery({
-        // default base; we will use absolute URLs in endpoints
-        baseUrl: '/',
+        baseUrl: BASE_URL,
         prepareHeaders: async (headers, { getState }) => {
-            // try to read token from Redux store first
             const state = getState();
             const token = state.auth?.token ?? (await getToken());
+
             if (token) {
-                headers.set('authorization', `Bearer ${token}`);
+                headers.set("authorization", `Bearer ${token}`);
             }
+
             return headers;
         },
     }),
-    tagTypes: ['Posts'],
+    tagTypes: ["Posts"],
     endpoints: (builder) => ({
-        // login against reqres (demo), returns { token }
+        // --------------------------
+        // AUTH LOGIN
+        // --------------------------
         login: builder.mutation({
             query: (credentials) => ({
-                url: 'https://reqres.in/api/login',
-                method: 'POST',
+                url: "/auth/login",
+                method: "POST",
                 body: credentials,
-                // reqres ignores auth header; token returned in response
             }),
         }),
 
-        // GET posts (from jsonplaceholder)
+        // --------------------------
+        // GET ALL POSTS
+        // --------------------------
         fetchPosts: builder.query({
-            query: ({ page = 1, limit = 20 } = {}) =>
-                `https://jsonplaceholder.typicode.com/posts?_page=${page}&_limit=${limit}`,
+            query: () => "/posts",
             providesTags: (result) =>
                 result
-                    ? [...result.map(({ id }) => ({ type: 'Posts', id })), { type: 'Posts', id: 'LIST' }]
-                    : [{ type: 'Posts', id: 'LIST' }],
+                    ? [
+                        ...result.map(({ _id }) => ({ type: "Posts", id: _id })),
+                        { type: "Posts", id: "LIST" },
+                    ]
+                    : [{ type: "Posts", id: "LIST" }],
         }),
 
-        // GET single post
+        // --------------------------
+        // GET SINGLE POST
+        // --------------------------
         fetchPostById: builder.query({
-            query: (id) => `https://jsonplaceholder.typicode.com/posts/${id}`,
+            query: (id) => `/posts/${id}`,
+            providesTags: (result, error, id) => [{ type: "Posts", id }],
         }),
 
-        // create post (jsonplaceholder will return a created object)
+        // --------------------------
+        // CREATE POST
+        // --------------------------
         createPost: builder.mutation({
-            query: (payload) => ({
-                url: 'https://jsonplaceholder.typicode.com/posts',
-                method: 'POST',
-                body: payload,
+            query: (post) => ({
+                url: "/posts",
+                method: "POST",
+                body: post,
             }),
-            invalidatesTags: [{ type: 'Posts', id: 'LIST' }],
+            invalidatesTags: [{ type: "Posts", id: "LIST" }],
         }),
 
-        // edit post
+        // --------------------------
+        // UPDATE POST
+        // --------------------------
         updatePost: builder.mutation({
             query: ({ id, ...patch }) => ({
-                url: `https://jsonplaceholder.typicode.com/posts/${id}`,
-                method: 'PATCH',
+                url: `/posts/${id}`,
+                method: "PATCH",
                 body: patch,
             }),
-            invalidatesTags: (result, error, { id }) => [{ type: 'Posts', id }],
+            invalidatesTags: (result, error, { id }) => [
+                { type: "Posts", id },
+                { type: "Posts", id: "LIST" },
+            ],
         }),
     }),
 });

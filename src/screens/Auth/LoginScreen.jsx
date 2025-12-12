@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'r
 import Input from '../../components/Input';
 import Button from '../../components/Button';
 import { useLoginMutation } from '../../store/apiSlice';
-// import { useDispatch } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { persistTokenAndSet } from '../../store/authSlice';
 import theme from '../../styles/theme';
 
@@ -12,23 +12,27 @@ export default function LoginScreen() {
     const [email, setEmail] = useState('eve.holt@reqres.in'); // sample
     const [password, setPassword] = useState('cityslicka'); // sample
     const [login, { isLoading }] = useLoginMutation();
-    // const dispatch = useDispatch();
+    const dispatch = useDispatch();
 
-    //   const handleLogin = async () => {
-    //     if (!email || !password) {
-    //       Alert.alert('Validation', 'Email and password are required');
-    //       return;
-    //     }
-    //     try {
-    //       const res = await login({ email, password }).unwrap();
-    //       // res.token from reqres
-    //       await dispatch(persistTokenAndSet(res.token));
-    //       // navigation will auto-switch because AppNavigator reads token from store
-    //     } catch (err) {
-    //       console.warn('Login error', err);
-    //       Alert.alert('Login failed', 'Invalid credentials or network error');
-    //     }
-    //   };
+    const handleLogin = async () => {
+        if (!email || !password) {
+            Alert.alert('Validation', 'Email and password are required');
+            return;
+        }
+        try {
+            const res = await login({ email, password }).unwrap();
+
+
+            // res.token from reqres
+            await dispatch(persistTokenAndSet(res.token));
+            // navigation will auto-switch because AppNavigator reads token from store
+        } catch (err) {
+
+
+
+            Alert.alert('Login failed', err?.data?.error);
+        }
+    };
 
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
@@ -40,12 +44,8 @@ export default function LoginScreen() {
             <View style={styles.form}>
                 <Input placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
                 <Input placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
-                <Button
-
-                    // onPress={handleLogin}
-
-                    style={{ marginTop: 16 }}>
-                    {true ? 'Signing in...' : 'Sign In'}
+                <Button onPress={handleLogin} style={{ marginTop: 16 }}>
+                    {isLoading ? 'Signing in...' : 'Sign In'}
                 </Button>
             </View>
 
